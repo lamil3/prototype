@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preventivo DJ - Matrimoni & Eventi</title>
+  <!-- Libreria per scaricare direttamente il PDF senza dipendere dalla stampa del browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: #eef2f6;
+      color: #1e293b;
+      margin: 0;
+      padding: 15px;
+    }
+    .foglio {
+      max-width: 850px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+    }
+    .intestazione {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+      gap: 15px;
+    }
+    .logo-area img {
+      max-width: 180px;
+      max-height: 80px;
+      display: block;
+    }
+    .dati-azienda {
+      text-align: right;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .dati-azienda h2 {
+      margin: 0 0 5px 0;
+      font-size: 19px;
+      color: #0f172a;
+    }
+    .griglia-dati {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      background: #f8fafc;
+      padding: 15px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 600px) {
+      .griglia-dati { grid-template-columns: 1fr; }
+      .dati-azienda { text-align: left; }
+    }
+    .griglia-dati label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    .griglia-dati input, .griglia-dati select {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    /* Barra pulsanti azione */
+    .barra-pulsanti {
+      display: flex;
+      gap: 10px;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    .btn-pdf {
+      flex: 2;
+      min-width: 200px;
+      padding: 15px;
+      background-color: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-pdf:hover { background-color: #15803d; }
+    .btn-print {
+      flex: 1;
+      min-width: 150px;
+      padding: 15px;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-print:hover { background-color: #1d4ed8; }
+
+    .sezione { margin-bottom: 22px; }
+    .titolo-sezione {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 14px;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+    .riga-servizio {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      gap: 10px;
+    }
+    .col-sinistra {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+    }
+    .col-sinistra input[type="checkbox"] {
+      margin-top: 3px;
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+    .nome-servizio {
+      font-weight: bold;
+      display: block;
+      font-size: 15px;
+    }
+    .desc-servizio {
+      font-size: 13px;
+      color: #64748b;
+    }
+    .col-destra {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .input-qta {
+      width: 50px;
+      padding: 5px;
+      text-align: center;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+    }
+    .subtotale {
+      font-weight: bold;
+      min-width: 80px;
+      text-align: right;
+    }
+    .note-area { margin-top: 20px; }
+    .note-area textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .totali-box {
+      margin-top: 25px;
+      border-top: 2px solid #0f172a;
+      padding-top: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    .riga-totale {
+      display: flex;
+      justify-content: space-between;
+      width: 280px;
+      padding: 5px 0;
+      font-size: 15px;
+    }
+    .totale-generale {
+      font-size: 20px;
+      font-weight: bold;
+      color: #1d4ed8;
+      border-top: 1px solid #cbd5e1;
+      margin-top: 6px;
+      padding-top: 8px;
+    }
+    .piede {
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Classe attivata durante la generazione PDF o la stampa */
+    .modalita-esportazione .barra-pulsanti,
+    .modalita-esportazione .controllo-iva,
+    .modalita-esportazione .col-sinistra input[type="checkbox"],
+    .modalita-esportazione .riga-servizio.non-attivo,
+    .modalita-esportazione .sezione.senza-voci {
+      display: none !important;
+    }
+    .modalita-esportazione .griglia-dati {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+    }
+    .modalita-esportazione .griglia-dati input,
+    .modalita-esportazione .griglia-dati select,
+    .modalita-esportazione .input-qta,
+    .modalita-esportazione .note-area textarea {
+      border: none;
+      padding: 0;
+      background: transparent;
+      font-weight: bold;
+      color: #000000;
+    }
+
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .foglio { box-shadow: none; padding: 0; max-width: 100%; }
+      .barra-pulsanti,
+      .controllo-iva,
+      .col-sinistra input[type="checkbox"],
+      .riga-servizio.non-attivo,
+      .sezione.senza-voci {
+        display: none !important;
+      }
+      .griglia-dati { background: #ffffff; border: 1px solid #cbd5e1; }
+      .griglia-dati input,
+      .griglia-dati select,
+      .input-qta,
+      .note-area textarea {
+        border: none;
+        padding: 0;
+        background: transparent;
+        font-weight: bold;
+        color: #000000;
+      }
+      .titolo-sezione {
+        background: #e2e8f0 !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="foglio" id="area-preventivo">
+  <div class="intestazione">
+    <div class="logo-area">
+      <img src="logo.png" alt="Logo Azienda" crossorigin="anonymous" onerror="this.style.display='none'; document.getElementById('logo-testo').style.display='block';">
+      <div id="logo-testo" style="display:none; font-size:20px; font-weight:bold; color:#1d4ed8;">🎧 NOME DJ / BRAND</div>
+    </div>
+    <div class="dati-azienda">
+      <h2>TUO NOME / NOME D'ARTE</h2>
+      <div>Via Esempio 10 - 36061 Bassano del Grappa (VI)</div>
+      <div>Tel: +39 333 0000000 | Email: contatto@tuosito.it</div>
+      <div><strong>P.IVA: 00000000000</strong></div>
+    </div>
+  </div>
+
+  <h1 style="font-size: 21px; margin-top: 0;">Preventivo Servizi Musicali & Audio/Luci</h1>
+
+  <div class="griglia-dati">
+    <div>
+      <label for="cliente">Cliente / Sposi / Azienda</label>
+      <input type="text" id="cliente" placeholder="Es. Luca & Anna / Rossi Srl">
+    </div>
+    <div>
+      <label for="tipo-evento">Tipologia Evento</label>
+      <select id="tipo-evento">
+        <option value="Matrimonio">Matrimonio</option>
+        <option value="Evento Aziendale">Evento Aziendale</option>
+        <option value="Festa Privata">Festa Privata / Compleanno</option>
+      </select>
+    </div>
+    <div>
+      <label for="data-evento">Data Evento</label>
+      <input type="date" id="data-evento">
+    </div>
+    <div>
+      <label for="location">Location / Città</label>
+      <input type="text" id="location" placeholder="Es. Villa o Hotel">
+    </div>
+  </div>
+
+  <!-- PULSANTI IN ALTO -->
+  <div class="barra-pulsanti">
+    <button type="button" class="btn-pdf" onclick="scaricaPDF()">⬇️ SCARICA FILE PDF</button>
+    <button type="button" class="btn-print" onclick="stampaPagina()">🖨️ STAMPA</button>
+  </div>
+
+  <!-- CATEGORIA 1 -->
+  <div class="sezione senza-voci" data-sezione>
+    <div class="titolo-sezione">1. Servizi DJ Set & Console</div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">DJ Set Party & Ricevimento (fino a 4 ore)</span>
+          <span class="desc-servizio">Console DJ professionale, selezione musicale su misura e impianto audio fino a 100 persone.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>500 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="500">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">DJ Set Giornata Intera (Matrimonio Completo)</span>
+          <span class="desc-servizio">Copertura musicale continua dall'aperitivo fino al dopocena (fino a 8 ore).</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>850 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="850">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Ora Extra DJ Set</span>
+          <span class="desc-servizio">Prolungamento orario oltre il pacchetto concordato.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>80 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="80">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Animazione & Vocalist</span>
+          <span class="desc-servizio">Intrattenimento vocale, presentazione momenti chiave e coinvolgimento ospiti.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>200 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="200">0,00 €</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORIA 2 -->
+  <div class="sezione senza-voci" data-sezione>
+    <div class="titolo-sezione">2. Postazioni Aggiuntive Matrimoni</div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Impianto Audio Cerimonia in Location</span>
+          <span class="desc-servizio">Diffusione sonora dedicata per rito civile/simbolico con 2 radiomicrofoni.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>150 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="150">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Postazione Aperitivo di Benvenuto</span>
+          <span class="desc-servizio">Secondo impianto indipendente in giardino, terrazza o bordo piscina.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>120 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="120">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Postazione Taglio Torta Esterno</span>
+          <span class="desc-servizio">Impianto audio dedicato per il momento del taglio torta all'aperto.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>100 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="100">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Musicista Live Ospite (Sassofonista / Violinista)</span>
+          <span class="desc-servizio">Accompagnamento strumentale dal vivo su base DJ durante aperitivo o party.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>350 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="350">0,00 €</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORIA 3 -->
+  <div class="sezione senza-voci" data-sezione>
+    <div class="titolo-sezione">3. Eventi Aziendali, Meeting & Gala</div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Service Audio Speech & Conferenze</span>
+          <span class="desc-servizio">Mixer digitale, 2 radiomicrofoni professionali e diffusione per relatori/premiazioni.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>250 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="250">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Potenziamento Impianto Audio (oltre 150 ospiti)</span>
+          <span class="desc-servizio">Coppia di subwoofer ad alta potenza e satelliti per grandi sale o spazi aperti.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>200 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="200">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Noleggio Videoproiettore & Telo / Schermo TV</span>
+          <span class="desc-servizio">Supporto video per proiezione presentazioni aziendali, loghi o video commemorativi.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>180 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="180">0,00 €</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORIA 4 -->
+  <div class="sezione senza-voci" data-sezione>
+    <div class="titolo-sezione">4. Luci, Effetti Scenografici & Logistica</div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Luci Pista da Ballo (Piantana LED & Teste Mobili)</span>
+          <span class="desc-servizio">Illuminazione dinamica sincronizzata a tempo di musica per il party serale.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>150 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="150">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Illuminazione Architetturale (Set 6 Fari LED Wireless)</span>
+          <span class="desc-servizio">Fari a batteria per colorare pareti, colonne o alberi della location.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>150 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="150">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Coppia Fontane Luminose Fredde (Sparkular)</span>
+          <span class="desc-servizio">Effetto scenografico sicuro indoor/outdoor per ingresso sposi, taglio torta o premiazioni.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>180 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="180">0,00 €</span>
+      </div>
+    </div>
+
+    <div class="riga-servizio non-attivo">
+      <div class="col-sinistra">
+        <input type="checkbox" class="spunta" onchange="aggiorna()">
+        <div>
+          <span class="nome-servizio">Trasferta Fuori Provincia</span>
+          <span class="desc-servizio">Rimborso chilometrico e logistica oltre 50 km dalla sede.</span>
+        </div>
+      </div>
+      <div class="col-destra">
+        <span>70 €</span>
+        <input type="number" class="input-qta" value="1" min="1" onchange="aggiorna()">
+        <span class="subtotale" data-prezzo="70">0,00 €</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="note-area">
+    <label for="note" style="display:block; font-size:13px; font-weight:bold; margin-bottom:5px; color:#334155;">Note aggiuntive e condizioni particolari</label>
+    <textarea id="note" rows="3" placeholder="Orari indicativi, richieste musicali o accordi specifici..."></textarea>
+  </div>
+
+  <div class="totali-box">
+    <div class="controllo-iva" style="margin-bottom: 8px;">
+      <label style="font-size: 14px; cursor: pointer;">
+        <input type="checkbox" id="usa-iva" checked onchange="aggiorna()"> Applica IVA 22%
+      </label>
+    </div>
+    <div class="riga-totale">
+      <span>Imponibile:</span>
+      <span id="imponibile">0,00 €</span>
+    </div>
+    <div class="riga-totale" id="riga-iva">
+      <span>IVA (22%):</span>
+      <span id="valore-iva">0,00 €</span>
+    </div>
+    <div class="riga-totale totale-generale">
+      <span>TOTALE:</span>
+      <span id="totale">0,00 €</span>
+    </div>
+  </div>
+
+  <div class="piede">
+    Preventivo valido 30 giorni. Eventuali diritti SIAE / SCF restano a carico dell'organizzatore dell'evento.
+  </div>
+
+  <!-- PULSANTI IN BASSO -->
+  <div class="barra-pulsanti">
+    <button type="button" class="btn-pdf" onclick="scaricaPDF()">⬇️ SCARICA FILE PDF</button>
+    <button type="button" class="btn-print" onclick="stampaPagina()">🖨️ STAMPA</button>
+  </div>
+</div>
+
+<script>
+  function euro(num) {
+    return num.toFixed(2).replace('.', ',') + ' €';
+  }
+
+  function aggiorna() {
+    var imponibile = 0;
+    var sezioni = document.querySelectorAll('[data-sezione]');
+
+    for (var i = 0; i < sezioni.length; i++) {
+      var sezione = sezioni[i];
+      var righe = sezione.querySelectorAll('.riga-servizio');
+      var almenoUno = false;
+
+      for (var j = 0; j < righe.length; j++) {
+        var riga = righe[j];
+        var spunta = riga.querySelector('.spunta');
+        var qtaInput = riga.querySelector('.input-qta');
+        var subEl = riga.querySelector('.subtotale');
+        var prezzo = parseFloat(subEl.getAttribute('data-prezzo')) || 0;
+        var qta = parseInt(qtaInput.value, 10);
+
+        if (isNaN(qta) || qta < 1) {
+          qta = 1;
+          qtaInput.value = 1;
+        }
+
+        if (spunta.checked) {
+          almenoUno = true;
+          riga.className = 'riga-servizio';
+          var sub = prezzo * qta;
+          subEl.textContent = euro(sub);
+          imponibile += sub;
+        } else {
+          riga.className = 'riga-servizio non-attivo';
+          subEl.textContent = '0,00 €';
+        }
+      }
+
+      sezione.className = almenoUno ? 'sezione' : 'sezione senza-voci';
+    }
+
+    var usaIva = document.getElementById('usa-iva').checked;
+    var rigaIva = document.getElementById('riga-iva');
+    var iva = 0;
+
+    if (usaIva) {
+      rigaIva.style.display = 'flex';
+      iva = imponibile * 0.22;
+    } else {
+      rigaIva.style.display = 'none';
+    }
+
+    var totale = imponibile + iva;
+
+    document.getElementById('imponibile').textContent = euro(imponibile);
+    document.getElementById('valore-iva').textContent = euro(iva);
+    document.getElementById('totale').textContent = euro(totale);
+  }
+
+  function scaricaPDF() {
+    var selezionati = document.querySelectorAll('.spunta:checked').length;
+    if (selezionati === 0) {
+      alert('Seleziona almeno un servizio prima di scaricare il PDF.');
+      return;
+    }
+
+    var elemento = document.getElementById('area-preventivo');
+    var nomeCliente = document.getElementById('cliente').value.trim();
+    var nomeFile = nomeCliente ? 'Preventivo_' + nomeCliente.replace(/[^a-zA-Z0-9]/g, '_') + '.pdf' : 'Preventivo_DJ.pdf';
+
+    // Nasconde temporaneamente le voci non spuntate e i pulsanti
+    elemento.classList.add('modalita-esportazione');
+
+    var opzioni = {
+      margin: 10,
+      filename: nomeFile,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+
+    if (typeof html2pdf !== 'undefined') {
+      html2pdf().set(opzioni).from(elemento).save().then(function() {
+        elemento.classList.remove('modalita-esportazione');
+      }).catch(function() {
+        elemento.classList.remove('modalita-esportazione');
+        window.print();
+      });
+    } else {
+      elemento.classList.remove('modalita-esportazione');
+      window.print();
+    }
+  }
+
+  function stampaPagina() {
+    var selezionati = document.querySelectorAll('.spunta:checked').length;
+    if (selezionati === 0) {
+      alert('Seleziona almeno un servizio prima di stampare.');
+      return;
+    }
+    window.print();
+  }
+
+  aggiorna();
+</script>
+
+</body>
+</html>
